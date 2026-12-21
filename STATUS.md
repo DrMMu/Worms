@@ -19,73 +19,23 @@
 
 *Last updated 2026-12-21.*
 
-**The game is reconstructed and byte-matched.** All 838 game functions in
-`reconstruct/src` compile to the original's bytes, and `WRMS.EXE` rebuilt from
-them is identical to the game's file, 493,309 bytes (*Byte matching*, for what
-is taken from the original and what the matches rest on). The reconstructed
-source also builds with gcc into a game over SDL3 (*SDL port*).
+**Worms** (Team17, 1995), reconstructed from `game/BIN/WRMS.EXE`, a Watcom
+C/C++32 program under DOS/4GW (`docs/executable.md`).
 
-Reconstruction of **Worms** (Team17, 1995) from `game/BIN/WRMS.EXE`: the
-source, a hybrid native runner that hosts the original code, and a port of the
-source.
+| part | what it is | where it stands |
+|---|---|---|
+| the source, `reconstruct/src` | every game function, as C, C++ and assembly | byte-matched; the rebuilt `WRMS.EXE` is identical to the game's |
+| the SDL port, `reconstruct/src/sdl` | that source built with gcc over SDL3 | plays; parts of it untried by a person |
+| the runner, `hybrid/` | the original code on the host CPU, the IO rewritten in C | reaches a match; no films |
+| the reference, `tools/run.py` | the original under `dos_emulator` | reaches a match |
 
-**Which world this is in:** compiled Watcom C/C++32 under DOS/4GW
-(`docs/executable.md`). The game's code is not transcribed: it runs as it is,
-and only the IO is ours.
-
-**The runner** is dos_emulator's C runner, vendored in
-`third_party/dos_emulator` (its `README.md` names the commit), with
-`hybrid/run.c`.
-
-**The instrument:** `dos_emulator`'s Python package at 7a1f618 or later. Its
-`src/` there is what the reference results here were taken with; the
-reference has also been taken into a match on 41a61ba.
-
-## Done - and what was checked
-
-Checked again on the vendored runner: `match.lua` in both builds, headless and
-through SDL's dummy drivers; `exit.lua` in both, with `WORMS.CFG` unchanged;
-a line typed into the Lua shell; `WORMS_BREAK` and `WORMS_SITES` with
-`trapmap.py`; the code map's figures; the team select comparison. In a run
-into a match the only unanswered services are four refused EXECs. The other
-results below are from the runner it replaced.
-
-Input was scripted or typed into the Lua shell. "Reaches a match" means main menu, team select,
-landscape preview, play.
-
-- **The reference reaches a match.** `tools/match.sh` drives it. Its first
-  click is timing-sensitive: confirm the screen with `tools/look.sh`.
-- **Both runner builds reach a match headless**, with the sound card running
-  (about 70 blocks a second) and the game asking the CD for its tracks.
-- **Both run through SDL with the dummy video and audio drivers**, the audio
-  callback clocking the card. Unacknowledged blocks: `wormsn` 0, `worms` 14.
-  In a match 1.6-1.8 % of the card's output is not silence. In 30 s, 1,111,040
-  CD frames were decoded, 1,110,225 of them not silent.
-- **Both quit through *Exit to DOS*** (exit code 2), with `WORMS.CFG`
-  unchanged.
-- **Lua control, both builds.** `tools/match.lua` reaches a match headless
-  and through SDL's dummy drivers; `tools/exit.lua` quits. A match has also
-  been reached by typing into the shell. Checked: errors and a runaway loop
-  leave the game running; bad addresses are Lua errors; an abandoned line is
-  dropped; exit statuses; a second runner, a stale socket and an ordinary
-  file at the socket's path. Not checked: that the game receives
-  what the game does with `worms.key` (a key was seen to reach its INT 09h
-  handler), and that a write to code takes effect under `worms`.
-- **`tools/unpack.py`** makes, from the GOG installer, the same 603 files as
-  the `game/` the other results were taken with, byte for byte.
-- **The tracing tools work**: `WORMS_BREAK`, `WORMS_DUMP`, `WORMS_WATCH`,
-  `WORMS_SITES`, and `trapmap.py log` and `sites`.
-- **Team select, pixels, same theme** (`SNOW`). Reference against `wormsn`:
-  the bottom panel, rows 168-199, is identical; 10,016 pixels differ with the
-  vendored runner (10,657 with the runner it replaced), all above row 168,
-  where the scenery shows. With the replaced runner, two `wormsn` runs of the same theme
-  differ by 11,562 pixels in the same rows, so the scenery varies from run to
-  run. By eye the text and logo agree; they have not been compared apart from
-  the scenery.
+Matching says the source compiles to the original's bytes. It does not say the
+SDL port behaves as the original: gcc builds different code from the same
+source, against another IO layer.
 
 ## Byte matching
 
-The counts are in the table at the top. The C covers `0x110010`-`0x1402c9`
+The counts are in the table at the top. The C and C++ cover `0x110010`-`0x1402c9`
 but for the two hand-written mixers (*Routines with no C* in `docs/units.md`,
 which also has what is known of the translation units). From `0x1402cc` to the
 runtime library are 12 more routines of hand-written assembly (inferred), in
@@ -115,6 +65,15 @@ wrong prototype.
   (none only in the table or only in the units); the 52 only in the table are in
   `sound_mixers.S`, which writes the data addresses it uses as constants. The rebuilt file
   has not been run.
+- **The assembler** of `gfx.S` and `sound_mixers.S` is not known
+  (`docs/assembler.md`): they are GNU as source that gives the original's bytes,
+  with forced encodings. UASM gives the mixers' bytes from MASM syntax; none of
+  WASM, UASM, TASM 1.0 to 3.0 or MASM 6.11 gives those of `gfx.S` by any
+  spelling tried.
+- **Undefined behaviour** (`docs/undefined-behaviour.md`): the two cases that
+  could be fixed without changing a byte are fixed. A reachable division by zero
+  in the computer player's aim, the original's too, and a read before write in
+  the kamikaze picture that is not shown unreachable remain.
 - **Types** (`reconstruct/src/worms.h`, `docs/structures.md`): the 0x1b4e-byte
   game state at `0x33706a` is one packed struct. Most meanings are inferred.
 - **Compiler:** the matches come from Watcom 10.0a with `-zq -s -5r` and `-ox`
@@ -123,8 +82,8 @@ wrong prototype.
   68 of 274 matches, `-4r` loses 5 and gains none, and 10.5 and 10.6 each gain
   5 and lose 15. The sources were tuned on 10.0a with `-5r`.
   One unit is C++ (inferred), the CD audio from `0x13b968`
-  (`cd_audio.cpp`, built by `WPP386`): 28 of its 29 functions match, 23 as
-  C. No other unit gained a match as C++.
+  (`cd_audio.cpp`, built by `WPP386`): all 29 of its functions match; as C,
+  23 did when that was measured. No other unit gained a match as C++.
 - **3 matches share locals across unrelated values** (plain C, the compiler splits such a local
   into one temporary per value): `0x1365b1` (`a` and `b`, and `d` and `ticks` for a second
   role each), `0x125821` (one `value` for the five award values) and `0x12bc9f` (`tx` and `ty`:
@@ -168,7 +127,7 @@ wrong prototype.
   `popfd`, the DSP waits, port writes and a byte rotate are `#pragma aux`
   macros in `reconstruct/src/asm.h`, which the judge's ban on inline assembly
   does not see; the two DSP macros load their status port from the game's
-  variable. All 12 now match.
+  variable. All 12 match.
 - **15 matches use those macros:** `0x116420`, `0x13a900`, `0x13adca`, `0x13cc00` (with a further macro of the widening, below), `0x116210`, `0x1161e6`, `0x13a0d5`,
   `0x13a138`, `0x13a207`, `0x13a500`, `0x13a594`, `0x13aa9a`, `0x13c8d3`,
   `0x13c926` and `0x13caee`.
@@ -184,7 +143,7 @@ wrong prototype.
   with the interrupt handler `0x13a900`, which the accesses found do not show
   as the rule asks.
 - **1 match has a test written out, by the user's approval:** `0x133b27`, where
-  one `SOLID` test is spelled apart with a cast. Both are there for the bytes.
+  one `SOLID` test is spelled apart with a cast. It is there for the bytes.
 - **One file is compiled with a stand-in for data we may not include:** the
   object of `frontend.c` starts with 102 bytes of the game's own values.
   `bytematch.py` puts as many placeholder bytes there, checking that they move
@@ -200,7 +159,8 @@ wrong prototype.
 ## SDL port
 
 `reconstruct/src/sdl/` builds the reconstructed units with gcc over SDL3
-(its `README.md`). Checked headless with `WORMS_INPUT`:
+(its `README.md`, which lists what is not ported), with `-O0
+-fno-strict-aliasing -fwrapv`. Checked headless with `WORMS_INPUT`:
 
 - main menu, team select, landscape preview, a match in which the turn clock
   runs and an arrow key moves the worm, in mode 13h and in mode X
@@ -227,36 +187,85 @@ match, and no network turn passed between machines, has been played; serial
 play has not reached a match; two real machines are untried;
 where the game reads through a null pointer only the cases met are covered.
 
+## Runner and reference
+
+The runner is dos_emulator's C runner, vendored in `third_party/dos_emulator`
+(its `README.md` names the commit), with `hybrid/run.c`. The reference uses
+`dos_emulator`'s Python package at 7a1f618 or later: its `src/` there is what
+the reference results here were taken with, and the reference has also been
+taken into a match on 41a61ba.
+
+Checked again on the vendored runner: `match.lua` in both builds, headless and
+through SDL's dummy drivers; `exit.lua` in both, with `WORMS.CFG` unchanged;
+a line typed into the Lua shell; `WORMS_BREAK` and `WORMS_SITES` with
+`trapmap.py`; the code map's figures; the team select comparison. In a run
+into a match the only unanswered services are four refused EXECs: the film
+player's (`cd_play_film`). The other results below are from the runner it
+replaced.
+
+Input was scripted or typed into the Lua shell. "Reaches a match" means main menu, team select,
+landscape preview, play.
+
+- **The reference reaches a match.** `tools/match.sh` drives it. Its first
+  click is timing-sensitive: confirm the screen with `tools/look.sh`.
+- **Both runner builds reach a match headless**, with the sound card running
+  (about 70 blocks a second) and the game asking the CD for its tracks.
+- **Both run through SDL with the dummy video and audio drivers**, the audio
+  callback clocking the card. Unacknowledged blocks: `wormsn` 0, `worms` 14.
+  In a match 1.6-1.8 % of the card's output is not silence. In 30 s, 1,111,040
+  CD frames were decoded, 1,110,225 of them not silent.
+- **Both quit through *Exit to DOS*** (exit code 2), with `WORMS.CFG`
+  unchanged.
+- **Lua control, both builds.** `tools/match.lua` reaches a match headless
+  and through SDL's dummy drivers; `tools/exit.lua` quits. A match has also
+  been reached by typing into the shell. Checked: errors and a runaway loop
+  leave the game running; bad addresses are Lua errors; an abandoned line is
+  dropped; exit statuses; a second runner, a stale socket and an ordinary
+  file at the socket's path. Not checked: what the game does with
+  `worms.key` (a key was seen to reach its INT 09h handler), and that a write to code takes effect under `worms`.
+- **`tools/unpack.py`** makes, from the GOG installer, the same 603 files as
+  the `game/` the other results were taken with, byte for byte.
+- **The tracing tools work**: `WORMS_BREAK`, `WORMS_DUMP`, `WORMS_WATCH`,
+  `WORMS_SITES`, and `trapmap.py log` and `sites`.
+- **Team select, pixels, same theme** (`SNOW`). Reference against `wormsn`:
+  the bottom panel, rows 168-199, is identical; 10,016 pixels differ with the
+  vendored runner (10,657 with the runner it replaced), all above row 168,
+  where the scenery shows. With the replaced runner, two `wormsn` runs of the same theme
+  differ by 11,562 pixels in the same rows, so the scenery varies from run to
+  run. By eye the text and logo agree; they have not been compared apart from
+  the scenery.
+
 ## Open
 
-- **No whole-frame pixel match with the reference.** The theme (one of 14)
-  and its scenery vary per run; what chooses them has not been read.
+- **No function has been verified against the original by running both.** The
+  SDL port and the runner have been compared on the main menu only.
+- **No script has played a whole match**, in the port or the runner. In the
+  runner, services that only a later screen asks for are still unanswered.
 - **The runner is untested in a real window**: no real display, mouse,
-  keyboard or audio device, and nobody has heard its sound.
-- **No whole match has been played.** Services that only a later screen asks
-  for are still unanswered.
-- **What the game does with keys sent from Lua is untested**, and so is the block trace that
-  `WORMS_TRACE` prints with a fault.
-- **The landscape preview prints `GENERATED LANDSCAPE : <number>`.** It may be
-  the seed behind the scenery; not followed up.
+  keyboard or audio device, and nobody has heard its sound. It plays no films.
+- **The runner and the reference have not been compared on whole frames with
+  one seed.** Theme and scenery follow the seed taken from the clock
+  (`rng_seed_from_clock`), so unseeded frames differ above row 168.
+- **What the game does with keys sent from Lua is untested**, and so is the
+  block trace that `WORMS_TRACE` prints with a fault.
 - **`wormsn`'s timer signal arrives late at times**: 47 gaps over 50 ms in one
   80 s headless run. Not investigated.
-- **What the game passes to EXEC** has not been read.
-- Most routines have no name in `tools/trapnames.json`; the guesses there say
-  so.
+- **`tools/trapnames.json` has few of the names** `reconstruct/symbols.txt`
+  has.
 
 ## Known deviations
 
-`hybrid/README.md` lists them. The native build has no breakpoints, watches or
-block trace: reproduce under `worms`. Lua has no breakpoints in either.
+`hybrid/README.md` lists the runner's, `reconstruct/src/sdl/README.md` what the
+port does not do. `wormsn` has no breakpoints, watches or block trace:
+reproduce under `worms`. Lua has no breakpoints in either.
 
 ## Next
 
 1. Play the SDL port with sound, and a network game between two machines.
 2. Document what the reconstructed code means: names, types and structures
    that a match does not check, and the assembly units.
-3. In the runner, fix what chooses the theme and scenery in both machines, then
-   compare whole frames, in a match too.
+3. Compare the port and the reference with one seed, frames and state, in a
+   match.
 
 ## For the shared instrument
 

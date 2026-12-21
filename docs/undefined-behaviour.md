@@ -71,6 +71,6 @@ and `<direct.h>`; they have the warnings below only where gcc got far enough.
 ## What this means
 
 None of it changes a matched byte: the compiler that matters defines these
-cases. It matters for a gcc port (see STATUS.md, Next): fix 1 and 3 in the
-source, give 2 one object, build with `-fno-strict-aliasing -fwrapv`, and
-compare frames and state against the reference after each.
+cases. The gcc port (`reconstruct/src/sdl`) builds with `-O0
+-fno-strict-aliasing -fwrapv`; frames and state have not been compared against
+the reference in a match.

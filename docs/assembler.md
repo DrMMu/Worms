@@ -31,9 +31,9 @@ assemblers say (2026-12-04):
   these three are `.byte`s in `gfx.S`.
 
 So: the assembler is of the MASM/TASM kind (load-form moves, 32-bit forward
-displacements), not WASM or GNU as. Which one is not shown: no MASM or TASM
-binary is here. The `align` filler and the prefix `2e` on a register move are
-the things to compare against a real one.
+displacements), not WASM or GNU as. Which one is not shown: those tried are
+below. The `align` filler and the prefix `2e` on a register move are the things
+to compare.
 
 ## Turbo Assembler, tried
 

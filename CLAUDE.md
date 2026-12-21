@@ -1,18 +1,19 @@
 # Working on this reconstruction
 
 Worms (Team17, 1995, DOS), reverse engineered from `game/BIN/WRMS.EXE` - a
-Watcom C/C++32 program under DOS/4GW - and rebuilt as a **hybrid native
-runner**: the original's code runs as x86 in a 32-bit host process, and only
-what talked to DOS, DPMI and the hardware is replaced with C.
+Watcom C/C++32 program under DOS/4GW. Its source is reconstructed and
+byte-matched in `reconstruct/`, which builds into an SDL port
+(`reconstruct/src/sdl`). Beside it, a **hybrid native runner** runs the
+original's code as x86 in a 32-bit host process, with only what talked to DOS,
+DPMI and the hardware replaced with C.
 
-Two artefacts check each other: the **emulator** running the original binary
-is the *reference* that defines what "correct" means, and the **runner** is
-the deliverable. Neither is trusted alone.
+The **emulator** running the original binary is the *reference* that defines
+what "correct" means.
 
-## The shape of this port
+## The shape of the runner
 
-The game is 32-bit flat-model code for the CPU the host has, so its logic is
-not transcribed: mapped at the addresses the loader gave it, it *is* a program
+The game is 32-bit flat-model code for the CPU the host has, so the runner
+transcribes none of its logic: mapped at the addresses the loader gave it, it *is* a program
 for this CPU. The IO layer is the whole of what gets written. The method is
 Destruction Derby's (`../DestructionDerby`), in three stages:
 
