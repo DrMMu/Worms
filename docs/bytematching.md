@@ -17,7 +17,7 @@ A hand-written routine is assembly, not C: a `.S` unit (GNU as, Intel syntax)
 is linked at its first routine's address and each global label is compared
 with the original (`reconstruct/src/gfx.S`). The source dictates the bytes, so
 its MATCH shows the bytes and the labels, and says nothing of the routine's
-meaning; STATUS.md counts these apart.
+meaning; these are counted apart (*What the matches rest on*).
 
 A unit is C (`.c`, built by wcc386) unless the bytes show otherwise; a `.cpp`
 unit is built by 10.0a's WPP386, its text from the `worms.h` include on inside
@@ -63,7 +63,7 @@ function is `MATCH`: the result names it in `relies_on`.
   global, field or pointer where it makes a function reach `SHAPE` or `MATCH`,
   for the functions that still do not match; it is not put on a local, is
   declared once in `worms.h` or the unit, and every use is listed in
-  `STATUS.md` and counted apart from plain C. Where the evidence of both
+  *What the matches rest on* and counted apart from plain C. Where the evidence of both
   sides' accesses exists it is still the reason given. No subscript runs past its
   declared bounds: if one would match, the declared type is suspect, so
   change it and rematch every unit. A function that does not match stays as
@@ -179,6 +179,128 @@ function is `MATCH`: the result names it in `relies_on`.
   address.
 - Keep each function's address comment above it, and the functions in address
   order.
+
+## What the matches rest on
+
+The counts are in the table at the top of `STATUS.md`. The C and C++ cover `0x110010`-`0x1402c9`
+but for the two hand-written mixers (*Routines with no C* in `units.md`,
+which also has what is known of the translation units). From `0x1402cc` to the
+runtime library are 12 more routines of hand-written assembly (inferred), in
+`reconstruct/src/gfx.S`: all 12 are byte-identical and are counted as matches,
+**as assembly source, not C**: the source dictates the bytes, the routines'
+meaning is not documented yet, and three instructions are written as bytes. The
+two sound mixers and their two marks are in
+`reconstruct/src/sound_mixers.S`, likewise as assembly source. A match does not
+show that the names, types or prototypes are right: 0x112a53 matched with a
+wrong prototype.
+
+- **The whole code object, rebuilt** (`uv run python tools/rebuild.py`): every unit is built,
+  placed at the address of its first function and its linker fields resolved in that layout
+  (functions where their unit puts them, data by `symbols.txt`; the 24 bytes of constants of
+  `weapons.c` are found in the original's data by content). Of the code object's 276,743 bytes
+  the units make 237,999 (86.0%); 38,525 are the runtime library, not reconstructed, 117 the
+  padding between objects, and 102 the game's initial values at the start of `frontend.c`'s
+  object (read from the game's files, not kept). No field is unresolved and no units overlap.
+  **All 15 units are byte-identical to the original**; no byte of the 237,999 differs.
+- **The binary** (`uv run python tools/build_exe.py`): the rebuilt code object is written into
+  a copy of the game's LE file, each of its 12,923 address fields from the value the units
+  resolved (turned back into the offset within the object it points into), and the whole file is
+  compared with `game/BIN/WRMS.EXE`: **493,309 bytes, 0 differ, equal sha256**; the loader's
+  flat image of it equals the game's. What is the original's: the DOS stub and LE header, the
+  data object (the game's content, not kept), the runtime library, and the fixup table, whose
+  locations were checked against the fields the units hold: all those of compiled code agree
+  (none only in the table or only in the units); the 52 only in the table are in
+  `sound_mixers.S`, which writes the data addresses it uses as constants. The rebuilt file
+  has not been run.
+- **The assembler** of `gfx.S` and `sound_mixers.S` is not known
+  (`assembler.md`): they are GNU as source that gives the original's bytes,
+  with forced encodings. UASM gives the mixers' bytes from MASM syntax; none of
+  WASM, UASM, TASM 1.0 to 3.0 or MASM 6.11 gives those of `gfx.S` by any
+  spelling tried.
+- **Undefined behaviour** (`undefined-behaviour.md`): the two cases that
+  could be fixed without changing a byte are fixed. A reachable division by zero
+  in the computer player's aim, the original's too, and a read before write in
+  the kamikaze picture that is not shown unreachable remain.
+- **Types** (`reconstruct/src/worms.h`, `structures.md`): the 0x1b4e-byte
+  game state at `0x33706a` is one packed struct. Most meanings are inferred.
+- **Compiler:** the matches come from Watcom 10.0a with `-zq -s -5r` and `-ox`
+  or `-oax`, by the unit's flag line (`-oax` is the tool's default). Measured on
+  the 431 functions of 472fb2a, changing one thing over every unit: `-3r` keeps
+  68 of 274 matches, `-4r` loses 5 and gains none, and 10.5 and 10.6 each gain
+  5 and lose 15. The sources were tuned on 10.0a with `-5r`.
+  One unit is C++ (inferred), the CD audio from `0x13b968`
+  (`cd_audio.cpp`, built by `WPP386`): all 29 of its functions match; as C,
+  23 did when that was measured. No other unit gained a match as C++.
+- **3 matches share locals across unrelated values** (plain C, the compiler splits such a local
+  into one temporary per value): `0x1365b1` (`a` and `b`, and `d` and `ticks` for a second
+  role each), `0x125821` (one `value` for the five award values) and `0x12bc9f` (`tx` and `ty`:
+  the probed column and row, then the two differences; `x = tx;` copies, read afterwards).
+- **`0x138ecc` (`ai_turn_step`) matches by a reference checked by distance:** its switch's table
+  of words is in the unit outside the function, so the judge cannot compare it by name. It
+  checks that the field lies at the function's own distance from the table (0x138e14, 0xb8
+  before the function) and counts the match only while `0x138d93`, the function before the table, matches. The rebuild resolves the same field in its own layout and
+  finds the table's bytes equal to the original's.
+- **7 matches use short instruction macros, register pins or products written as shifts and adds, by the user's widening of 2026-12-02:** `0x13ba27` (both products written as the shifts and adds the original shows, by the user's decision of 2026-12-02, with four register pins), `0x116420` (the keyboard interrupt: one ten-instruction macro, `asm_kbd_read`, for its whole port read, by the user's decision of 2026-12-02; its logic stays C), `0x13cd7d` (six instruction-free register pins and nothing else; the user's 'pin the registers' of 2026-12-02), `0x13a900` (13 macro and pin uses in a 266-byte function: the closest to the Rules' limit on a function that is mostly macros; three of them are instruction-free pins, one on the value of `counter++`), `0x13adca`
+  (nine kinds of macro, among them two instruction-free register pins, by the user's decision of 2026-12-02: they make 10.0a fold an `or ecx, [mem]`), `0x13cc00`
+  with one (`and eax, 0Fh` for the checksum's low nibble, which gives the original's `cmp` order), and `0x1388df`,
+  with three single-instruction macros of `asm.h` (`lea ecx, [ebx - 2]`, `lea edi, [edx - 2]`,
+  `xor eax, eax`). C gives a `mov` and a `sub` for the first two, and places the `xor` after a
+  copy that the next statement makes. A function of five statements and three macros: the
+  macros give its instruction order and the C gives the rest.
+- **5 matches rely on a jump's offset instead of its distance:** the jump
+  lands at the original's offset in the original's function, but code in
+  between still has another length, so the distance differs. Each counts only
+  while the function it lands in matches (*Rules*):
+  `0x12d03b`, `0x12feca`, `0x130989`, `0x133007` and `0x1339da`.
+- **5 matches use a form the project allows for it** (*Rules*); no such form shows how the original was written. A comparison
+  written negated: `0x126256`, `0x12b335` and `0x13ea65`. `switch` cases each
+  with a body of its own though the bodies are the same: `0x11dddb`. A store
+  repeated at once: `0x115e1e`.
+- **6 matches need a conditional that does nothing,** `(i == 6 ? 6 : i)` in
+  `0x12261c`: `0x12261c` itself, and `0x12128d`, `0x122aa6`, `0x1238e2`,
+  `0x124127` and `0x124300`, which share its end.
+- **1 match writes its sums column-first,** by the user's approval for that function:
+  `0x133f4e`, four `SOLID` tests through `SOLID_COLUMN_FIRST` (the operands of the cell's
+  address in the order the original's code shows).
+- **2 matches need a dead store,** `prev2 = prev;` (once in `0x116d51`, twice in
+  `0x117290`), by the user's approval for those two functions: it reads a column
+  nothing uses later and gives the original's frame.
+- **1 match needs a redundant store,** `found = 0;` in `0x131c49`: `found` is
+  already 0 there; the statement gives `count` its register and compiles to
+  nothing.
+- **12 routines are C with assembly macros** (inferred): the timer, seven of
+  the Sound Blaster driver and four of the serial driver. `pushfd; cli`,
+  `popfd`, the DSP waits, port writes and a byte rotate are `#pragma aux`
+  macros in `reconstruct/src/asm.h`, which the judge's ban on inline assembly
+  does not see; the two DSP macros load their status port from the game's
+  variable. All 12 match.
+- **15 matches use those macros:** `0x116420`, `0x13a900`, `0x13adca`, `0x13cc00` (with a further macro of the widening, below), `0x116210`, `0x1161e6`, `0x13a0d5`,
+  `0x13a138`, `0x13a207`, `0x13a500`, `0x13a594`, `0x13aa9a`, `0x13c8d3`,
+  `0x13c926` and `0x13caee`.
+- **`volatile` on the original's evidence alone:** the timer interrupt's
+  counters and the first key buffer's positions are not shared with an
+  interrupt as the rule asks, and are `volatile` by the project's choice
+  (*Rules*). `0x11628d`, `0x11634e`, `0x116379` and
+  `0x116485` match by it, and `0x116210` needs it with its macro.
+- **3 matches use a `volatile` the user approved:** `0x13d74d` (the same
+  pointer form as `0x13d8f9`, under the user's general allowance of 2026-12-02), `0x13d8f9`,
+  the pointer to the receive buffer (the network driver reads the fields stored
+  through it and does not write them), and `0x13aa0a`, two variables it shares
+  with the interrupt handler `0x13a900`, which the accesses found do not show
+  as the rule asks.
+- **1 match has a test written out, by the user's approval:** `0x133b27`, where
+  one `SOLID` test is spelled apart with a cast. It is there for the bytes.
+- **One file is compiled with a stand-in for data we may not include:** the
+  object of `frontend.c` starts with 102 bytes of the game's own values.
+  `bytematch.py` puts as many placeholder bytes there, checking that they move
+  only offsets. Without them `0x12334b` is lost, and 22 more of the file's
+  matches would count only by their jumps' offsets.
+- **The runtime library** in `WRMS.EXE` is nearest to Watcom 10.0a. With library
+  fixup fields masked (their targets are not checked), 10.0a's register
+  convention libraries explain 98.1 % of `0x14a28a`-`0x153907`; 10.5 explains
+  46.6 % and 10.6 45.5 %, neither any byte 10.0a does not. 733 bytes are
+  unexplained, 462 of them at `0x152b78`. The scripts that measured this are
+  not in the repository.
 
 ## Types
 
