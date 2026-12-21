@@ -57,8 +57,9 @@ def table(units):
         row("Not reconstructed yet", groups["none"]),
         "",
         "- A function's bytes are its span in the code map, up to any jump table of the function after it.",
-        "- No reconstructed C is part of either machine: the game runs on its original code. "
-        "No reconstructed function has been run against the original.",
+        "- Neither machine uses the reconstructed source: both run the original code. "
+        "`reconstruct/src/sdl` plays from the source; no function has been verified "
+        "against the original by running both.",
         "- A match shows bytes, not that names, types or prototypes are right.",
         "", END, "", ""])
 

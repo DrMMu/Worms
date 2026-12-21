@@ -12,15 +12,22 @@
 | Not reconstructed yet | **0** | 0 | 0.0% | 0.0% |
 
 - A function's bytes are its span in the code map, up to any jump table of the function after it.
-- No reconstructed C is part of either machine: the game runs on its original code. No reconstructed function has been run against the original.
+- Neither machine uses the reconstructed source: both run the original code. `reconstruct/src/sdl` plays from the source; no function has been verified against the original by running both.
 - A match shows bytes, not that names, types or prototypes are right.
 
 <!-- end of the generated table -->
 
-*Last updated 2026-12-04.*
+*Last updated 2026-12-21.*
 
-Reconstruction of **Worms** (Team17, 1995) from `game/BIN/WRMS.EXE`, as a
-hybrid native runner.
+**The game is reconstructed and byte-matched.** All 838 game functions in
+`reconstruct/src` compile to the original's bytes, and `WRMS.EXE` rebuilt from
+them is identical to the game's file, 493,309 bytes (*Byte matching*, for what
+is taken from the original and what the matches rest on). The reconstructed
+source also builds with gcc into a game over SDL3 (*SDL port*).
+
+Reconstruction of **Worms** (Team17, 1995) from `game/BIN/WRMS.EXE`: the
+source, a hybrid native runner that hosts the original code, and a port of the
+source.
 
 **Which world this is in:** compiled Watcom C/C++32 under DOS/4GW
 (`docs/executable.md`). The game's code is not transcribed: it runs as it is,
@@ -85,10 +92,9 @@ runtime library are 12 more routines of hand-written assembly (inferred), in
 `reconstruct/src/gfx.S`: all 12 are byte-identical and are counted as matches,
 **as assembly source, not C**: the source dictates the bytes, the routines'
 meaning is not documented yet, and three instructions are written as bytes. The
-table counts every game function as reconstructed: the two sound mixers and
-their two marks are in `reconstruct/src/sound_mixers.S`, likewise as assembly
-source. What does not match was reconstructed
-from the disassembly, so its behaviour is a reading. 0x112a53 matched with a
+two sound mixers and their two marks are in
+`reconstruct/src/sound_mixers.S`, likewise as assembly source. A match does not
+show that the names, types or prototypes are right: 0x112a53 matched with a
 wrong prototype.
 
 - **The whole code object, rebuilt** (`uv run python tools/rebuild.py`): every unit is built,
@@ -213,17 +219,20 @@ Sound, music, films, IPX and serial play are replaced at high level (its
   and both in the same match;
 - two instances over the serial link: lobby, one seed, team select.
 
-Open: a real window, mouse, keyboard and speakers are untried for the new
-parts; no whole match, and no network turn passed between machines, has been
-played; serial play has not reached a match; two real machines are untried;
+The user has played the single-machine game in a real window and reports it
+works (before the sound and the other replacements were added).
+
+Open: speakers, and a real window with the new parts, are untried; no whole
+match, and no network turn passed between machines, has been played; serial
+play has not reached a match; two real machines are untried;
 where the game reads through a null pointer only the cases met are covered.
 
 ## Open
 
 - **No whole-frame pixel match with the reference.** The theme (one of 14)
   and its scenery vary per run; what chooses them has not been read.
-- **A real window is untested**: no real display, mouse, keyboard or audio
-  device, and nobody has heard the sound.
+- **The runner is untested in a real window**: no real display, mouse,
+  keyboard or audio device, and nobody has heard its sound.
 - **No whole match has been played.** Services that only a later screen asks
   for are still unanswered.
 - **What the game does with keys sent from Lua is untested**, and so is the block trace that
@@ -243,10 +252,11 @@ block trace: reproduce under `worms`. Lua has no breakpoints in either.
 
 ## Next
 
-1. Play it in a real window: mouse feel, keys, music, effects.
-2. Fix what chooses the theme and scenery in both machines, then compare
-   whole frames, in a match too.
-3. Play a match through to the end and answer what it asks for.
+1. Play the SDL port with sound, and a network game between two machines.
+2. Document what the reconstructed code means: names, types and structures
+   that a match does not check, and the assembly units.
+3. In the runner, fix what chooses the theme and scenery in both machines, then
+   compare whole frames, in a match too.
 
 ## For the shared instrument
 
