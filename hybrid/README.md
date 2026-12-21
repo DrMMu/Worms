@@ -12,15 +12,15 @@ environment, the sound card, the disc) and a makefile.
 
 ## Building and running
 
-    make            # both builds
-    make wormsn     # just the game; does not need Unicorn
-    ./wormsn        # the game on the host CPU, no emulator linked
-    ./worms         # the same, with Unicorn executing the game's code
+    make -C hybrid            # both builds
+    make -C hybrid wormsn     # just the game; does not need Unicorn
+    hybrid/wormsn             # the game on the host CPU, no emulator linked
+    hybrid/worms              # the same, with Unicorn executing the game's code
 
 It needs, all as 32-bit: SDL3, libvorbisfile (with libvorbis and libogg), the
 vorbis headers, and for `worms`, Unicorn. Linux on x86 only.
 
-Run it from this directory. It needs your own copy of the game in `../game`,
+Run these from the repository's root. It needs your own copy of the game in `game/`,
 or `$WORMS_DIR`; the top-level `README.md` says how to make it.
 
 **The mouse:** click in the window to give it to the game; Ctrl+Alt takes it
@@ -33,10 +33,10 @@ Environment variables, `WORMS_` and the names in the
 [runner's manual](../third_party/dos_emulator/runner/README.md), which also
 has Lua and the tools.
 
-    WORMS_SCRIPT=../tools/match.lua ./wormsn      # a script
-    WORMS_LUA=../out/lua.sock ./wormsn            # a shell
+    WORMS_SCRIPT=tools/match.lua hybrid/wormsn    # a script
+    WORMS_LUA=out/lua.sock hybrid/wormsn          # a shell
 
-and for the shell, from the repository's root:
+and for the shell:
 
     python3 third_party/dos_emulator/runner/tools/luash.py out/lua.sock
 

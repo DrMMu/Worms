@@ -4,15 +4,20 @@
 /* What WORMS.BAT and the installer's sound settings leave in the
  * environment. */
 static const char *const environment[] = {
-    "COMSPEC=C:\\COMMAND.COM", "PATH=C:\\", "DOS4G=quiet",
-    "WORMSCFG=C:\\WORMS.CFG", "WORMSCD=D:", "BLASTER=A220 I7 D1 H5 T6", NULL,
+    "COMSPEC=C:\\COMMAND.COM",
+    "PATH=C:\\",
+    "DOS4G=quiet",
+    "WORMSCFG=C:\\WORMS.CFG",
+    "WORMSCD=D:",
+    "BLASTER=A220 I7 D1 H5 T6",
+    NULL,
 };
 
 game_t game = {
     .name = "Worms",
     .env_prefix = "WORMS",
     .lua_name = "worms",
-    .default_dir = "../game",
+    .default_dir = "./game",
     .exe = "BIN/WRMS.EXE",
     .program_path = "C:\\BIN\\WRMS.EXE",
     .environment = environment,

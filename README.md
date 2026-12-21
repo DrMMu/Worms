@@ -66,9 +66,8 @@ WORMS_DIR=../../../game ./worms
 or the original code in the runner:
 
 ```sh
-cd hybrid
-make
-./wormsn
+make -C hybrid
+hybrid/wormsn
 ```
 
 Click in the window to give the game the mouse; Ctrl+Alt takes it back.
