@@ -29,7 +29,7 @@ what the build uses here; the line has not been tried on a clean system):
 ```sh
 sudo dnf install gcc make innoextract python3 \
     glibc-devel.i686 libgcc.i686 SDL3-devel.i686 unicorn-devel.i686 \
-    libvorbis.i686 libogg.i686 libvorbis-devel
+    libvorbis.i686 libogg.i686 libvorbis-devel libatomic.i686
 ```
 
 The port of the source also plays the films, given FFmpeg's 32-bit libraries:
